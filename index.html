@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>TikTok Auction</title>
+<style>
+    body {
+        background: #111;
+        color: #fff;
+        font-family: Arial;
+        text-align: center;
+    }
+    #timer {
+        font-size: 50px;
+        margin-top: 20px;
+        color: #00ffae;
+    }
+    #delayTime {
+        font-size: 40px;
+        color: red;
+        margin-top: 10px;
+        display: none;
+    }
+    .player {
+        font-size: 30px;
+        margin: 10px;
+        padding: 10px;
+        background: #222;
+        border-radius: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🔥 TikTok Gift Auction 🔥</h1>
+<div id="timer">3:00</div>
+<div id="delayTime">+30s</div>
+
+<h2>الترتيب</h2>
+<div id="list"></div>
+
+<script>
+// ==========================
+//  WEBSOCKET
+// ==========================
+let socket = new WebSocket("ws://localhost:8081");
+socket.onopen = () => console.log("WS Connected!");
+
+let players = {};
+
+// ==========================
+// UPDATE LEADERBOARD
+// ==========================
+function updateLeaderboard(username, value) {
+    if (!players[username]) players[username] = 0;
+    players[username] += value;
+
+    let sorted = Object.entries(players)
+        .sort((a, b) => b[1] - a[1]);
+
+    let html = "";
+    let pos = 1;
+    sorted.forEach(([name, score]) => {
+        html += `<div class="player">${pos} - ${name}: ${score}💎</div>`;
+        pos++;
+    });
+
+    document.getElementById("list").innerHTML = html;
+}
+
+socket.onmessage = (e) => {
+    let data = JSON.parse(e.data);
+    if (data.event === "gift") {
+        updateLeaderboard(data.username, data.value);
+    }
+};
+
+// ==========================
+// TIMER (3 minutes)
+// ==========================
+let time = 180; 
+let delayAdded = false;
+
+let interval = setInterval(() => {
+    let min = Math.floor(time / 60);
+    let sec = time % 60;
+    document.getElementById("timer").innerHTML = `${min}:${sec.toString().padStart(2,'0')}`;
+
+    if (time <= 0 && !delayAdded) {
+        delayAdded = true;
+        document.getElementById("delayTime").style.display = "block";
+        time = 30; 
+    } else if (time <= 0 && delayAdded) {
+        clearInterval(interval);
+        document.getElementById("timer").innerHTML = "انتهى المزاد";
+    }
+
+    time--;
+}, 1000);
+</script>
+
+</body>
+</html>
